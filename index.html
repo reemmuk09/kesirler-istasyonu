@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kesir Ekspresi Macerası v2.5</title>
+    <style>
+        :root {
+            --primary-blue: #1e6091;
+            --accent-orange: #f77f00;
+            --soft-cream: #faf9f6;
+            --text-dark: #003049;
+        }
+        * { box-sizing: border-box; font-family: 'Arial Rounded MT Bold', 'Comic Sans MS', sans-serif; }
+        body {
+            background: linear-gradient(135deg, #bde0fe, #a2d2ff);
+            margin: 0; padding: 15px; min-height: 100vh;
+            display: flex; justify-content: center; align-items: center;
+        }
+        #game-box {
+            background: var(--soft-cream); border: 6px solid var(--primary-blue); border-radius: 40px;
+            max-width: 750px; width: 100%; padding: 25px; text-align: center;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.15); position: relative;
+            min-height: 580px; display: flex; flex-direction: column; justify-content: space-between;
+        }
+        
+        h1 { color: var(--primary-blue); font-size: 26px; margin: 0; text-shadow: 1px 1px white; }
+        .hud-top { display: flex; justify-content: space-between; align-items: center; margin: 5px 0; }
+        .badge-info { background: #3a86ff; color: white; padding: 6px 15px; border-radius: 20px; font-weight: bold; font-size: 14px; }
+        .score-badge { background: #ffb703; color: var(--text-dark); padding: 6px 15px; border-radius: 20px; font-weight: bold; font-size: 15px; box-shadow: 0 4px 0 #fb8500; }
+
+        /* Train Wagon Visual Design */
+        .train-wagon {
+            background: linear-gradient(135deg, #fcbf49, #f77f00);
+            border: 4px solid var(--text-dark); border-radius: 24px;
+            padding: 15px; margin: 15px 0; box-shadow: 0 10px 20px rgba(0,0,0,0.08);
+            position: relative;
+        }
+        .wagon-title { color: white; font-size: 14px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; }
+        .animal-avatar { font-size: 65px; margin: 5px 0; display: inline-block; animation: bounceAnimal 2s infinite ease-in-out; }
+        @keyframes bounceAnimal { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+        .demand-text { color: var(--text-dark); font-size: 18px; font-weight: bold; background: white; padding: 10px; border-radius: 15px; border: 2px dashed var(--primary-blue); }
+
+        /* Fraction Choices Display Grid */
+        .choices-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin: 20px 0; }
+        .fraction-card {
+            background: white; border: 3px solid #ebd9c8; border-radius: 20px;
+            padding: 12px; cursor: pointer; transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 6px 0 #dcd1c4;
+        }
+        .fraction-card:hover { transform: translateY(-4px); border-color: var(--primary-blue); box-shadow: 0 10px 0 rgba(30,96,145,0.2); }
+        .fraction-card:active { transform: translateY(2px); box-shadow: 0 2px 0 #dcd1c4; }
+        
+        .food-pic { font-size: 35px; margin-bottom: 5px; }
+        .fraction-label { font-weight: 900; color: var(--text-dark); font-size: 16px; }
+
+        #alert-msg { font-size: 20px; font-weight: bold; min-height: 35px; text-shadow: 1px 1px white; }
+        .correct-style { color: #2a9d8f; animation: scaleUp 0.3s ease; }
+        @keyframes scaleUp { 0% { transform: scale(0.8); } 100% { transform: scale(1); } }
+
+        .restart-button {
+            background: linear-gradient(135deg, #4caf50, #2e7d32);
+            color: white; border: none; padding: 15px 35px; font-size: 19px;
+            font-weight: bold; border-radius: 50px; cursor: pointer;
+            box-shadow: 0 6px 15px rgba(46,125,50,0.4); transition: all 0.2s;
+            margin-top: 15px; display: inline-block;
+        }
+        .restart-button:hover { transform: scale(1.05); }
+    </style>
+</head>
+<body>
+
+<div id="game-box">
+    <h1>🚂 Kesir Ekspresi Macerası 🍕</h1>
+    
+    <div class="hud-top">
+        <span class="badge-info">Ders: Matematik (2. Sınıf)</span>
+        <span class="score-badge" id="puan-txt">⭐ Puan: 0</span>
+    </div>
+
+    <!-- The Active Train Wagon Box -->
+    <div class="train-wagon">
+        <div class="wagon-title">🚉 İstasyon Yolcusu</div>
+        <div class="animal-avatar" id="current-animal">🐻</div>
+        <div class="demand-text" id="current-demand">Yükleniyor...</div>
+    </div>
+
+    <!-- Choices Grid Matrix -->
+    <div class="choices-grid" id="choices-box"></div>
+
+    <div id="alert-msg"></div>
+</div>
+
+<script>
+    // Comprehensive Academic MEB 2nd Grade Dataset
+    const poolDataset = [
+        { animal: "🐻", food: "🍕", type: "Yarım", text: "Ayıcık taptaze bir pizzanın YARIM (1/2) parçasını istiyor!", label: "Yarım Pizza" },
+        { animal: "🐰", food: "🥕", type: "Çeyrek", text: "Tavşan havuçlu kekin ÇEYREK (1/4) parçasını kemirmek istiyor!", label: "Çeyrek Kek" },
+        { animal: "🐒", food: "🍌", type: "Bütün", text: "Maymun muzlu pastanın BÜTÜN (tam) halini tek seferde istiyor!", label: "Bütün Pasta" },
+        { animal: "🐼", food: "🍏", type: "Yarım", text: "Tombul panda yeşil elmanın tam YARIM parçasını mideye indirmek istiyor!", label: "Yarım Elma" },
+        { animal: "🦊", food: "🧀", type: "Çeyrek", text: "Kurnaz tilki lezzetli tekerlek peynirin ÇEYREK parçasını kapmak istiyor!", label: "Çeyrek Peynir" },
+        { animal: "🐱", food: "🐟", type: "Bütün", text: "Sevimli kedi ödül mamasının BÜTÜN (eksiksiz) halini sabırsızlıkla bekliyor!", label: "Bütün Mama" },
+        { animal: "🐿️", food: "🌰", type: "Yarım", text: "Sincap fındıklı turtanın tam YARIM parçasını yuvasına götürmek istiyor!", label: "Yarım Turta" }
+    ];
+
+    let activeRounds = [];
+    let currentIndex = 0;
+    let totalScore = 0;
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+    function playSound(freq, duration) {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain); gain.connect(audioCtx.destination);
+        osc.frequency.value = freq; osc.start();
+        gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.stop(audioCtx.currentTime + duration);
+    }
+
+    function startNewGame() {
+        totalScore = 0;
+        currentIndex = 0;
+        document.getElementById('puan-txt').innerText = `⭐ Puan: ${totalScore}`;
+        // Shuffle the whole dataset perfectly on every run
+        activeRounds = [...poolDataset].sort(() => Math.random() - 0.5);
+        generateRound();
+    }
+
+    function generateRound() {
+        const board = document.getElementById('choices-box');
+        board.innerHTML = "";
+        document.getElementById('alert-msg').innerText = "";
+
+        if (currentIndex >= activeRounds.length) {
+            document.getElementById('current-animal').innerText = "🏆";
+            document.getElementById('current-demand').innerText = `Harika! Tren istasyonundaki tüm aç hayvanları doğru kesirlerle besledin! Toplam Puanın: ${totalScore}`;
+            board.innerHTML = `<div style='grid-column: span 3; text-align:center;'><button class='restart-button' onclick='startNewGame()'>🔄 Yeniden Başla</button></div>`;
+            playSound(523, 0.2); setTimeout(() => playSound(659, 0.2), 120);
+            return;
+        }
+
+        let round = activeRounds[currentIndex];
+        document.getElementById('current-animal').innerText = round.animal;
+        document.getElementById('current-demand').innerText = round.text;
+
+        // Form selection options dynamically
+        let variants = [
+            { label: `Yarım ${round.label.split(' ')[1]}`, type: "Yarım", food: round.food },
+            { label: `Çeyrek ${round.label.split(' ')[1]}`, type: "Çeyrek", food: round.food },
+            { label: `Bütün ${round.label.split(' ')[1]}`, type: "Bütün", food: round.food }
+        ];
+
+        // Shuffle choices array
+        variants.sort(() => Math.random() - 0.5);
+
+        variants.forEach(item => {
+            let card = document.createElement('div');
+            card.className = "fraction-card";
+            card.innerHTML = `<div class="food-pic">${item.food}</div><div class="fraction-label">${item.label}</div>`;
+            card.onclick = () => verifyChoice(item.type);
+            board.appendChild(card);
+        });
+    }
+
+    function verifyChoice(clickedType) {
+        let answer = activeRounds[currentIndex].type;
+        let msg = document.getElementById('alert-msg');
+
+        if (clickedType === answer) {
+            totalScore += 15;
+            document.getElementById('puan-txt').innerText = `⭐ Puan: ${totalScore}`;
+            msg.className = "correct-style";
+            msg.innerHTML = "🎯 Harika! Doğru kesir parçasını verdin, hayvan çok mutlu!";
+            playSound(587, 0.15); setTimeout(() => playSound(880, 0.2), 90);
+            currentIndex++;
+            setTimeout(generateRound, 2000);
+        } else {
+            msg.className = "";
+            msg.style.color = "#d90429";
+            msg.innerHTML = "❌ Uh oh! Bu parça hayvanın istediği kesir değil. Tekrar dene!";
+            playSound(140, 0.25);
+        }
+    }
+
+    startNewGame();
+</script>
+</body>
+</html>
